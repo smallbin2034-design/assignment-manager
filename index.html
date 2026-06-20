@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>마감장 — 과제 마감 관리</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" as="style" crossorigin
+  href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css" />
+
+<style>
+  :root{
+    --paper: #ECE6D6;
+    --paper-card: #F8F5EC;
+    --ink: #23262B;
+    --ink-soft: #57534A;
+    --line: #D8CEB3;
+    --seal: #B23A2E;
+    --seal-soft: #F0DAD3;
+    --amber: #BD7B2C;
+    --amber-soft: #F2E2C4;
+    --moss: #54705F;
+    --moss-soft: #DCE5DB;
+    --muted: #8C8575;
+    --muted-soft: #E6E2D4;
+    --radius: 12px;
+    --shadow: 0 1px 2px rgba(35,38,43,.06), 0 8px 20px rgba(35,38,43,.07);
+    --serif: 'Noto Serif KR', serif;
+    --sans: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif;
+  }
+
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; }
+  body{
+    background:
+      radial-gradient(900px 480px at 100% -10%, rgba(178,58,46,.05), transparent 60%),
+      var(--paper);
+    color:var(--ink);
+    font-family:var(--sans);
+    line-height:1.5;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{ background:var(--seal-soft); color:var(--seal); }
+
+  button, input, select, textarea{ font-family:inherit; font-size:inherit; color:inherit; }
+  button{ cursor:pointer; }
+  :focus-visible{ outline:2px solid var(--seal); outline-offset:2px; border-radius:4px; }
+
+  .wrap{ max-width:1080px; margin:0 auto; padding:32px 20px 80px; }
+
+  /* ---------- header ---------- */
+  .masthead{ padding-bottom:18px; margin-bottom:28px; border-bottom:1px solid var(--line); }
+  .masthead-row{ display:flex; align-items:flex-end; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+  .title-block h1{
+    font-family:var(--serif); font-weight:700; font-size:clamp(1.6rem,3.4vw,2.2rem);
+    margin:0 0 4px; position:relative; display:inline-block; letter-spacing:-.01em;
+  }
+  .title-block h1::after{
+    content:""; position:absolute; left:1px; bottom:-7px; width:46px; height:3px;
+    background:var(--seal); border-radius:2px;
+  }
+  .title-block p{ margin:14px 0 0; color:var(--ink-soft); font-size:.92rem; }
+  .title-block p b{ color:var(--ink); font-weight:600; }
+  .stat-pills{ display:flex; gap:8px; flex-wrap:wrap; }
+  .stat-pill{
+    background:var(--paper-card); border:1px solid var(--line); border-radius:999px;
+    padding:7px 14px; font-size:.82rem; color:var(--ink-soft); white-space:nowrap;
+  }
+  .stat-pill b{ color:var(--ink); font-family:var(--serif); font-size:.95rem; margin-right:3px; }
+  .stat-pill.urgent{ border-color:var(--seal); color:var(--seal); background:var(--seal-soft); }
+  .stat-pill.urgent b{ color:var(--seal); }
+
+  /* ---------- layout ---------- */
+  .layout{ display:grid; grid-template-columns:1fr; gap:24px; align-items:start; }
+  @media(min-width:920px){
+    .layout{ grid-template-columns:minmax(0,1fr) 340px; gap:28px; }
+    .panel-section{ position:sticky; top:24px; }
+  }
+
+  .section-label{
+    font-size:.72rem; letter-spacing:.12em; text-transform:uppercase; color:var(--muted);
+    font-weight:600; margin:0 0 12px;
+  }
+
+  /* ---------- filter chips ---------- */
+  .filters{ display:flex; gap:6px; flex-wrap:wrap; margin-bottom:16px; }
+  .chip{
+    border:1px solid var(--line); background:transparent; color:var(--ink-soft);
+    border-radius:999px; padding:6px 13px; font-size:.84rem; transition:background .15s,color .15s,border-color .15s;
+  }
+  .chip:hover{ border-color:var(--ink-soft); }
+  .chip[aria-pressed="true"]{ background:var(--ink); border-color:var(--ink); color:var(--paper-card); }
+
+  /* ---------- task list ---------- */
+  .task-list{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:12px; }
+
+  .task-card{
+    background:var(--paper-card); border:1px solid var(--line); border-left:4px solid var(--muted);
+    border-radius:var(--radius); padding:16px 16px 14px; box-shadow:var(--shadow);
+    display:grid; grid-template-columns:auto 1fr; gap:14px; transition:opacity .15s;
+  }
+  .task-card[data-tier="today"]{ border-left-color:var(--seal); }
+  .task-card[data-tier="soon"]{ border-left-color:var(--amber); }
+  .task-card[data-tier="safe"]{ border-left-color:var(--moss); }
+  .task-card[data-tier="over"]{ border-left-color:var(--muted); opacity:.72; }
+  .task-card[data-status="done"]{ opacity:.6; }
+  .task-card[data-status="done"] .task-title{ text-decoration:line-through; text-decoration-color:var(--muted); }
+
+  .stamp{
+    align-self:start; font-family:var(--serif); font-weight:700; font-size:.78rem;
+    border:2px solid var(--muted); color:var(--muted); border-radius:8px;
+    padding:7px 9px; text-align:center; min-width:64px; transform:rotate(-4deg);
+    background:var(--paper-card);
+  }
+  .task-card[data-tier="today"] .stamp{ border-color:var(--seal); color:var(--seal); background:var(--seal-soft); }
+  .task-card[data-tier="soon"] .stamp{ border-color:var(--amber); color:var(--amber); background:var(--amber-soft); }
+  .task-card[data-tier="safe"] .stamp{ border-color:var(--moss); color:var(--moss); background:var(--moss-soft); }
+  .task-card[data-tier="over"] .stamp{ border-style:dashed; }
+
+  .task-body{ min-width:0; }
+  .task-top{ display:flex; justify-content:space-between; gap:10px; align-items:flex-start; }
+  .task-title{ font-family:var(--serif); font-weight:600; font-size:1.05rem; margin:0 0 4px; word-break:keep-all; }
+  .task-meta{ font-size:.82rem; color:var(--ink-soft); margin:0 0 8px; }
+  .task-meta .dot{ margin:0 6px; color:var(--line); }
+  .task-desc{
+    font-size:.86rem; color:var(--ink-soft); margin:0 0 10px;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+  }
+
+  .task-actions{ display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+  .status-select{
+    border:1px solid var(--line); background:#fff; border-radius:7px; padding:5px 8px; font-size:.82rem;
+  }
+  .icon-btns{ display:flex; gap:6px; }
+  .icon-btn{
+    border:1px solid var(--line); background:transparent; border-radius:7px; padding:5px 11px;
+    font-size:.8rem; color:var(--ink-soft);
+  }
+  .icon-btn:hover{ border-color:var(--ink-soft); color:var(--ink); }
+  .icon-btn.danger:hover{ border-color:var(--seal); color:var(--seal); }
+
+  .empty-state{
+    border:1px dashed var(--line); border-radius:var(--radius); padding:40px 20px; text-align:center;
+    color:var(--ink-soft); font-size:.92rem; background:var(--paper-card);
+  }
+  .empty-state strong{ display:block; font-family:var(--serif); font-size:1.05rem; color:var(--ink); margin-bottom:6px; }
+
+  /* ---------- panel (register / edit) ---------- */
+  .panel{
+    background:var(--paper-card); border:1px solid var(--line); border-radius:var(--radius);
+    padding:18px; box-shadow:var(--shadow);
+  }
+  .panel-head{ display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
+  .panel-head h2{ font-family:var(--serif); font-size:1.05rem; margin:0; }
+  .panel-head span{ font-size:.74rem; color:var(--muted); }
+
+  .field{ margin-bottom:13px; }
+  .field label{ display:block; font-size:.78rem; color:var(--ink-soft); margin-bottom:5px; font-weight:600; }
+  .field input, .field select, .field textarea{
+    width:100%; border:1px solid var(--line); border-radius:7px; padding:9px 10px;
+    background:#fff; color:var(--ink);
+  }
+  .field textarea{ resize:vertical; min-height:64px; }
+  .field .err{ display:none; color:var(--seal); font-size:.76rem; margin-top:4px; }
+  .field.invalid input, .field.invalid select{ border-color:var(--seal); }
+  .field.invalid .err{ display:block; }
+
+  .panel-actions{ display:flex; gap:8px; margin-top:16px; }
+  .btn{
+    flex:1; border-radius:7px; padding:10px 12px; font-size:.88rem; font-weight:600; border:1px solid transparent;
+  }
+  .btn-primary{ background:var(--ink); color:var(--paper-card); }
+  .btn-primary:hover{ background:#000; }
+  .btn-ghost{ background:transparent; border-color:var(--line); color:var(--ink-soft); }
+  .btn-ghost:hover{ border-color:var(--ink-soft); color:var(--ink); }
+
+  .footnote{ margin-top:14px; font-size:.74rem; color:var(--muted); line-height:1.6; }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ transition:none !important; animation:none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="masthead">
+    <div class="masthead-row">
+      <div class="title-block">
+        <h1>마감장</h1>
+        <p><span id="today-text">오늘 날짜</span> · 전체 과제 <b id="total-count">0</b>건</p>
+      </div>
+      <div class="stat-pills">
+        <span class="stat-pill urgent"><b id="urgent-count">0</b>건 임박</span>
+        <span class="stat-pill"><b id="done-count">0</b>건 완료</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+
+    <section class="list-section">
+      <p class="section-label">과제 목록 — 마감일 순</p>
+      <div class="filters" role="group" aria-label="상태 필터">
+        <button class="chip" data-filter="all" aria-pressed="true">전체</button>
+        <button class="chip" data-filter="todo" aria-pressed="false">시작 전</button>
+        <button class="chip" data-filter="doing" aria-pressed="false">진행 중</button>
+        <button class="chip" data-filter="done" aria-pressed="false">완료</button>
+      </div>
+
+      <ul class="task-list" id="task-list"></ul>
+      <div class="empty-state" id="empty-state" hidden>
+        <strong>등록된 과제가 없습니다</strong>
+        오른쪽 입력창에서 새 과제를 등록해 보세요.
+      </div>
+    </section>
+
+    <section class="panel-section">
+      <div class="panel">
+        <div class="panel-head">
+          <h2 id="panel-title">새 과제 등록</h2>
+          <span id="panel-sub"></span>
+        </div>
+
+        <form id="task-form" novalidate>
+          <input type="hidden" id="f-id">
+
+          <div class="field" id="field-subject">
+            <label for="f-subject">과목명</label>
+            <input type="text" id="f-subject" placeholder="예: 컴퓨팅 사고">
+            <p class="err">과목명을 입력해 주세요.</p>
+          </div>
+
+          <div class="field" id="field-title">
+            <label for="f-title">과제명</label>
+            <input type="text" id="f-title" placeholder="예: PRD 제출">
+            <p class="err">과제명을 입력해 주세요.</p>
+          </div>
+
+          <div class="field" id="field-deadline">
+            <label for="f-deadline">마감일</label>
+            <input type="date" id="f-deadline">
+            <p class="err">마감일을 선택해 주세요.</p>
+          </div>
+
+          <div class="field">
+            <label for="f-desc">과제 설명 (선택)</label>
+            <textarea id="f-desc" placeholder="메모를 남겨두면 좋아요"></textarea>
+          </div>
+
+          <div class="field">
+            <label for="f-status">진행 상태</label>
+            <select id="f-status">
+              <option value="todo">시작 전</option>
+              <option value="doing">진행 중</option>
+              <option value="done">완료</option>
+            </select>
+          </div>
+
+          <div class="panel-actions">
+            <button type="button" class="btn btn-ghost" id="btn-cancel" hidden>취소</button>
+            <button type="submit" class="btn btn-primary" id="btn-submit">저장</button>
+          </div>
+        </form>
+
+        <p class="footnote">입력한 과제는 이 브라우저의 localStorage에 저장됩니다. 다른 기기·브라우저에서는 보이지 않아요.</p>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var STORAGE_KEY = "deadline_tracker_tasks_v1";
+  var listEl = document.getElementById("task-list");
+  var emptyEl = document.getElementById("empty-state");
+  var formEl = document.getElementById("task-form");
+  var panelTitleEl = document.getElementById("panel-title");
+  var panelSubEl = document.getElementById("panel-sub");
+  var cancelBtn = document.getElementById("btn-cancel");
+  var submitBtn = document.getElementById("btn-submit");
+
+  var fId = document.getElementById("f-id");
+  var fSubject = document.getElementById("f-subject");
+  var fTitle = document.getElementById("f-title");
+  var fDeadline = document.getElementById("f-deadline");
+  var fDesc = document.getElementById("f-desc");
+  var fStatus = document.getElementById("f-status");
+
+  var currentFilter = "all";
+  var statusLabel = { todo:"시작 전", doing:"진행 중", done:"완료" };
+
+  /* ---------- storage ---------- */
+  function loadTasks(){
+    try{
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if(!raw) return [];
+      var parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    }catch(e){
+      console.error("저장된 과제를 불러오지 못했습니다.", e);
+      return [];
+    }
+  }
+  function saveTasks(tasks){
+    try{
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+      return true;
+    }catch(e){
+      console.error("과제를 저장하지 못했습니다.", e);
+      alert("저장에 실패했습니다. 브라우저 저장 공간을 확인해 주세요.");
+      return false;
+    }
+  }
+  function makeId(){
+    if(window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    return "t_" + Date.now() + "_" + Math.random().toString(16).slice(2);
+  }
+
+  /* ---------- date helpers ---------- */
+  function todayMidnight(){
+    var d = new Date();
+    d.setHours(0,0,0,0);
+    return d;
+  }
+  function parseDeadline(str){
+    // str = "YYYY-MM-DD"
+    var parts = str.split("-").map(Number);
+    return new Date(parts[0], parts[1]-1, parts[2]);
+  }
+  function dDayInfo(deadlineStr){
+    var today = todayMidnight();
+    var deadline = parseDeadline(deadlineStr);
+    var diff = Math.round((deadline - today) / 86400000);
+    if(diff === 0) return { text:"오늘 마감", tier:"today", diff:diff };
+    if(diff > 0 && diff <= 3) return { text: diff + "일 남음", tier:"soon", diff:diff };
+    if(diff > 3) return { text: diff + "일 남음", tier:"safe", diff:diff };
+    return { text:"마감 " + Math.abs(diff) + "일 지남", tier:"over", diff:diff };
+  }
+  var weekdays = ["일","월","화","수","목","금","토"];
+  function formatDisplayDate(d){
+    return d.getFullYear() + "." + String(d.getMonth()+1).padStart(2,"0") + "." +
+      String(d.getDate()).padStart(2,"0") + " (" + weekdays[d.getDay()] + ")";
+  }
+
+  /* ---------- rendering ---------- */
+  function render(){
+    var tasks = loadTasks();
+
+    // header stats
+    document.getElementById("today-text").textContent = formatDisplayDate(new Date()) + " 오늘";
+    document.getElementById("total-count").textContent = tasks.length;
+    var urgentCount = tasks.filter(function(t){
+      if(t.status === "done") return false;
+      var info = dDayInfo(t.deadline);
+      return info.tier === "today" || info.tier === "soon";
+    }).length;
+    document.getElementById("urgent-count").textContent = urgentCount;
+    document.getElementById("done-count").textContent = tasks.filter(function(t){ return t.status === "done"; }).length;
+
+    // filter
+    var visible = tasks.filter(function(t){
+      return currentFilter === "all" || t.status === currentFilter;
+    });
+
+    // sort: not-done by deadline asc, done tasks pushed to bottom (also by deadline asc within group)
+    visible.sort(function(a,b){
+      var aDone = a.status === "done" ? 1 : 0;
+      var bDone = b.status === "done" ? 1 : 0;
+      if(aDone !== bDone) return aDone - bDone;
+      return parseDeadline(a.deadline) - parseDeadline(b.deadline);
+    });
+
+    listEl.innerHTML = "";
+    if(visible.length === 0){
+      emptyEl.hidden = false;
+      if(tasks.length > 0){
+        emptyEl.querySelector("strong").textContent = "조건에 맞는 과제가 없습니다";
+      } else {
+        emptyEl.querySelector("strong").textContent = "등록된 과제가 없습니다";
+      }
+    } else {
+      emptyEl.hidden = true;
+      visible.forEach(function(t){ listEl.appendChild(buildCard(t)); });
+    }
+  }
+
+  function buildCard(t){
+    var info = dDayInfo(t.deadline);
+    var li = document.createElement("li");
+    li.className = "task-card";
+    li.dataset.tier = info.tier;
+    li.dataset.status = t.status;
+
+    var deadlineDisp = formatDisplayDate(parseDeadline(t.deadline));
+
+    li.innerHTML =
+      '<div class="stamp">' + info.text + '</div>' +
+      '<div class="task-body">' +
+        '<div class="task-top">' +
+          '<div>' +
+            '<h3 class="task-title"></h3>' +
+            '<p class="task-meta"><span class="m-subject"></span><span class="dot">·</span><span class="m-deadline"></span></p>' +
+          '</div>' +
+        '</div>' +
+        (t.description ? '<p class="task-desc"></p>' : '') +
+        '<div class="task-actions">' +
+          '<select class="status-select" aria-label="진행 상태 변경">' +
+            '<option value="todo">시작 전</option>' +
+            '<option value="doing">진행 중</option>' +
+            '<option value="done">완료</option>' +
+          '</select>' +
+          '<div class="icon-btns">' +
+            '<button type="button" class="icon-btn" data-act="edit">수정</button>' +
+            '<button type="button" class="icon-btn danger" data-act="delete">삭제</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    li.querySelector(".task-title").textContent = t.title;
+    li.querySelector(".m-subject").textContent = t.subject;
+    li.querySelector(".m-deadline").textContent = deadlineDisp;
+    if(t.description) li.querySelector(".task-desc").textContent = t.description;
+    var sel = li.querySelector(".status-select");
+    sel.value = t.status;
+    sel.addEventListener("change", function(){ changeStatus(t.id, sel.value); });
+
+    li.querySelector('[data-act="edit"]').addEventListener("click", function(){ startEdit(t.id); });
+    li.querySelector('[data-act="delete"]').addEventListener("click", function(){ removeTask(t.id); });
+
+    return li;
+  }
+
+  /* ---------- mutations ---------- */
+  function changeStatus(id, newStatus){
+    var tasks = loadTasks();
+    var idx = tasks.findIndex(function(t){ return t.id === id; });
+    if(idx === -1) return;
+    tasks[idx].status = newStatus;
+    saveTasks(tasks);
+    render();
+  }
+
+  function removeTask(id){
+    var ok = confirm("정말 삭제하시겠습니까?");
+    if(!ok) return;
+    var tasks = loadTasks().filter(function(t){ return t.id !== id; });
+    saveTasks(tasks);
+    if(fId.value === id) resetForm();
+    render();
+  }
+
+  function startEdit(id){
+    var tasks = loadTasks();
+    var t = tasks.find(function(t){ return t.id === id; });
+    if(!t) return;
+    fId.value = t.id;
+    fSubject.value = t.subject;
+    fTitle.value = t.title;
+    fDeadline.value = t.deadline;
+    fDesc.value = t.description || "";
+    fStatus.value = t.status;
+    panelTitleEl.textContent = "과제 수정";
+    panelSubEl.textContent = t.title;
+    submitBtn.textContent = "수정 저장";
+    cancelBtn.hidden = false;
+    clearErrors();
+    fSubject.focus();
+    fSubject.scrollIntoView({ behavior:"smooth", block:"center" });
+  }
+
+  function resetForm(){
+    formEl.reset();
+    fId.value = "";
+    fStatus.value = "todo";
+    panelTitleEl.textContent = "새 과제 등록";
+    panelSubEl.textContent = "";
+    submitBtn.textContent = "저장";
+    cancelBtn.hidden = true;
+    clearErrors();
+  }
+
+  function clearErrors(){
+    ["field-subject","field-title","field-deadline"].forEach(function(id){
+      document.getElementById(id).classList.remove("invalid");
+    });
+  }
+
+  function validate(){
+    clearErrors();
+    var valid = true;
+    if(!fSubject.value.trim()){ document.getElementById("field-subject").classList.add("invalid"); valid = false; }
+    if(!fTitle.value.trim()){ document.getElementById("field-title").classList.add("invalid"); valid = false; }
+    if(!fDeadline.value){ document.getElementById("field-deadline").classList.add("invalid"); valid = false; }
+    return valid;
+  }
+
+  formEl.addEventListener("submit", function(e){
+    e.preventDefault();
+    if(!validate()) return;
+
+    var tasks = loadTasks();
+    var editingId = fId.value;
+
+    var payload = {
+      subject: fSubject.value.trim(),
+      title: fTitle.value.trim(),
+      deadline: fDeadline.value,
+      description: fDesc.value.trim(),
+      status: fStatus.value
+    };
+
+    if(editingId){
+      var idx = tasks.findIndex(function(t){ return t.id === editingId; });
+      if(idx !== -1){
+        tasks[idx] = Object.assign({}, tasks[idx], payload);
+      }
+    } else {
+      payload.id = makeId();
+      payload.createdAt = new Date().toISOString();
+      tasks.push(payload);
+    }
+
+    if(saveTasks(tasks)){
+      resetForm();
+      render();
+    }
+  });
+
+  cancelBtn.addEventListener("click", resetForm);
+
+  document.querySelectorAll(".chip").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      document.querySelectorAll(".chip").forEach(function(c){ c.setAttribute("aria-pressed","false"); });
+      btn.setAttribute("aria-pressed","true");
+      currentFilter = btn.dataset.filter;
+      render();
+    });
+  });
+
+  resetForm();
+  render();
+})();
+</script>
+</body>
+</html>
